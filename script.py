@@ -63,7 +63,7 @@ def list_recipients(recipients):
     print("\navailable chats:\n")
 
     for rid, info in recipients.items():
-        print(f"[{info['type']}] {info['name']}    id: {rid}")
+        print(f"[{info['type']}] {info['name'].ljust(35)} id: {rid}")
 
     print()
 
