@@ -26,6 +26,9 @@ command-line tool to extract single chats from Signal exported chat history
 2. **support multiple chats**
     - CLI option to accept multiple chat IDs and extract all the chats 
 
-2. **HTML Viewer:**
+3. **export with full content**
+    - export that exports not only the JSON (or text) of the message content, but also the media (pictures and videos) to a folder.
+
+4. **HTML Viewer:**
     - simple, offline HTML view of the extracted chats
     - The HTML page will mimic the Signal app's conversation display, including embedded media such as images
