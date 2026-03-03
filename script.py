@@ -1,7 +1,7 @@
 import json
 import argparse
 from collections import OrderedDict
-import datetime as dt
+from datetime import datetime, timezone
 
 
 def collect_recipients(file_path):
@@ -105,7 +105,6 @@ def extract_chat_text(file_path, chat_id, output_file):
             line_number += 1
             message_line = None 
 
-
             
             if f'"chatId":"{chat_id}"' not in line:
                 continue
@@ -118,7 +117,6 @@ def extract_chat_text(file_path, chat_id, output_file):
                 continue
             
 
-
             chat_item = obj.get("chatItem")
 
             
@@ -127,11 +125,10 @@ def extract_chat_text(file_path, chat_id, output_file):
             
 
             if chat_item.get("chatId") == chat_id:
-                
                 author = chat_item.get("authorId")
-                timestamp = int(chat_item.get("dateSent"))
+                raw_timestamp = int(chat_item.get("dateSent"))
+                timestamp = datetime.fromtimestamp(raw_timestamp / 1000, tz=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M") # formatted & local timezone
                 
-
                 
                 try:
                     if "standardMessage" in chat_item:
@@ -164,8 +161,6 @@ def extract_chat_text(file_path, chat_id, output_file):
                     #Ignore when there's no text
                     continue
 
-
-
             if message_line:
                 results.append(message_line + "\n")
 
@@ -197,7 +192,7 @@ def main():
         "--format",
         choices=["json", "text"],
         default="json",
-        help="output format (text is not implemented yet)"
+        help="output format"
     )
 
     args = parser.parse_args()
