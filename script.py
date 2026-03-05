@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 def collect_recipients(file_path):
     recipients = OrderedDict()
+    account_name = None
 
     with open(file_path, "r", encoding="utf-8") as infile:
         for line in infile:
@@ -13,6 +14,11 @@ def collect_recipients(file_path):
                 obj = json.loads(line)
             except json.JSONDecodeError:
                 continue
+
+            account = obj.get("account")
+            if account:
+                account_name = account.get("givenName")
+                print(account_name)
 
             recipient = obj.get("recipient")
             if not recipient:
@@ -57,6 +63,13 @@ def collect_recipients(file_path):
                     "name": title
                 }
 
+            elif "self" in recipient:
+                recipients[recipient_id] = {
+                    "type": "self",
+                    "name": account_name
+                }
+                
+
     return recipients
 
 
@@ -95,7 +108,7 @@ def extract_chat_json(file_path, chat_id, output_file):
     print(f"extracted {len(results)} messages into {output_file}")
 
 
-def extract_chat_text(file_path, chat_id, output_file):
+def extract_chat_text(file_path, chat_id, output_file, recipients):
     results = []
 
     with open(file_path, "r", encoding="utf-8") as input_file:
@@ -115,20 +128,17 @@ def extract_chat_text(file_path, chat_id, output_file):
                 print(f"There was an error decoding line {line_number}")
                 print(e)
                 continue
-            
 
             chat_item = obj.get("chatItem")
 
-            
             if not chat_item: 
                 continue
-            
 
             if chat_item.get("chatId") == chat_id:
                 author = chat_item.get("authorId")
-                raw_timestamp = int(chat_item.get("dateSent"))
-                timestamp = datetime.fromtimestamp(raw_timestamp / 1000, tz=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M") # formatted & local timezone
-                
+                author_name = get_author_name(author, recipients)
+                raw_timestamp = int(chat_item.get("dateSent")) / 1000
+                timestamp = datetime.fromtimestamp(raw_timestamp, tz=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M") # formatted & local timezone
                 
                 try:
                     if "standardMessage" in chat_item:
@@ -137,25 +147,25 @@ def extract_chat_text(file_path, chat_id, output_file):
 
                         if "quote" in chat_item["standardMessage"]:
                             quote = chat_item["standardMessage"]["quote"]
-                            quote_author = quote.get("authorId", "UnknownAuthor")
+                            quote_author = get_author_name(quote.get("authorId", "UnknownAuthor"), recipients)
                             quote_body = quote.get("text", {}).get("body", "Quoted message not found")
                             quoted_message = f"(Quoted from {quote_author}: \n>{quote_body}\n)"
-                            message_line = f"[{timestamp}] {author}: {quoted_message} {content}"
+                            message_line = f"[{timestamp}] {author_name}: {quoted_message} {content}"
 
                         elif "stickerMessage" in chat_item:
                             content = chat_item["stickerMessage"]["sticker"].get("emoji", "🖼")
-                            message_line = f"[{timestamp}] {author} sent a sticker {content}"
+                            message_line = f"[{timestamp}] {author_name} sent a sticker {content}"
                     
                         elif "updateMessage" in chat_item:
                             update_type = chat_item["updateMessage"]["simpleUpdate"].get("type", "UnknownUpdate")
                             
                             if update_type == "MESSAGE_REQUEST_ACCEPTED": 
-                                message_line = f"[{timestamp}] {author} has accepted your message request"
+                                message_line = f"[{timestamp}] {author_name} has accepted your message request"
                             else: 
-                                message_line = f"[{timestamp}] {author}: =={update_type}=="
+                                message_line = f"[{timestamp}] {author_name}: =={update_type}=="
                         
                         else:
-                            message_line = f"[{timestamp}] {author}: {content}"
+                            message_line = f"[{timestamp}] {author_name}: {content}"
                 
                 except:
                     #Ignore when there's no text
@@ -168,10 +178,15 @@ def extract_chat_text(file_path, chat_id, output_file):
 
     with open(output_file, "w", encoding="utf-8") as extracted_output_file:
         extracted_output_file.writelines(results)
-        #extracted_output_file.write("\n".join(results))
 
-
-
+def get_author_name(author_id, recipients):
+    recipient = recipients.get(author_id)
+    if recipient and "name" in recipient:
+        return recipient["name"]
+    else:
+         print(recipient)
+    return author_id # if unknown
+    
 
 def main():
     parser = argparse.ArgumentParser(
@@ -209,7 +224,7 @@ def main():
         extract_chat_json(args.file, args.chat_id, output_file)
     if args.format == "text":
         output_file = f"chat_{args.chat_id}.txt"
-        extract_chat_text(args.file, args.chat_id, output_file)
+        extract_chat_text(args.file, args.chat_id, output_file, recipients)
     else:
         print("this format is not supported")
 
