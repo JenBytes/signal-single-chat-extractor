@@ -18,7 +18,6 @@ def collect_recipients(file_path):
             account = obj.get("account")
             if account:
                 account_name = account.get("givenName")
-                print(account_name)
 
             recipient = obj.get("recipient")
             if not recipient:
@@ -73,11 +72,17 @@ def collect_recipients(file_path):
     return recipients
 
 
-def list_recipients(recipients):
+def list_recipients(recipients, chat_type = None):
     print("\navailable chats:\n")
 
     for recipient_id, info in recipients.items():
-        print(f"[{info['type']}] {info['name'].ljust(35)} id: {recipient_id}")
+        if info['type'] == "contact" and chat_type == "contacts":
+            print(f"{info['name'].ljust(35)} id: {recipient_id}")
+        if info['type'] == "group" and chat_type == "groups":
+            print(f"{info['name'].ljust(35)} id: {recipient_id}")
+        
+        if not chat_type: 
+            print(f"[{info['type']}] {info['name'].ljust(35)} id: {recipient_id}")
 
     print()
 
@@ -174,10 +179,10 @@ def extract_chat_text(file_path, chat_id, output_file, recipients):
             if message_line:
                 results.append(message_line + "\n")
 
-    
-
     with open(output_file, "w", encoding="utf-8") as extracted_output_file:
         extracted_output_file.writelines(results)
+    print(f"extracted {len(results)} messages into {output_file}")
+
 
 def get_author_name(author_id, recipients):
     recipient = recipients.get(author_id)
@@ -210,9 +215,31 @@ def main():
         help="output format"
     )
 
+    parser.add_argument(
+        "--list-contacts",
+        action="store_true",
+        help="only lists contact ids to extract"
+    )
+
+    parser.add_argument(
+        "--list-groups",
+        action="store_true",
+        help="only lists group ids to extract"
+    )
+
     args = parser.parse_args()
 
     recipients = collect_recipients(args.file)
+
+    if args.list_contacts:
+        list_recipients(recipients, "contacts")
+        print("run again with --chat-id <id> to extract a chat")
+        return
+
+    if args.list_groups:
+        list_recipients(recipients, "groups")
+        print("run again with --chat-id <id> to extract a chat")
+        return
 
     if not args.chat_id:
         list_recipients(recipients)
@@ -225,8 +252,6 @@ def main():
     if args.format == "text":
         output_file = f"chat_{args.chat_id}.txt"
         extract_chat_text(args.file, args.chat_id, output_file, recipients)
-    else:
-        print("this format is not supported")
 
 
 if __name__ == "__main__":
