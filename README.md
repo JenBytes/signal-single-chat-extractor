@@ -12,8 +12,11 @@ command-line tool to extract single chats from Signal exported chat history
 `python signal_extract.py /path/to/main.jsonl --list-groups`
 
 
-### directly extract one chat as json
+### extract one chat as json
 `python signal_extract.py /path/to/main.jsonl --chat-id <id>  --format json`
+
+### extract one chat as text file
+`python signal_extract.py /path/to/main.jsonl --chat-id <id>  --format text`
 
 
 ## Requirements
@@ -22,20 +25,12 @@ command-line tool to extract single chats from Signal exported chat history
 
 
 ## Planned Features:
-1. **Text Log Export:**
-    - Option to export chats into a plain-text log format for easier readability.
-    - Each line will represent one message in a format similar to:  
-     ```
-     [2022-05-15 14:32] Alice: Hey, how are you?
-     [2022-05-15 14:33] Bella: All good, thanks!
-     ```
-
-2. **support multiple chats**
+1. **support multiple chats**
     - CLI option to accept multiple chat IDs and extract all the chats 
 
-3. **export with full content**
+2. **export with full content**
     - export that exports not only the JSON (or text) of the message content, but also the media (pictures and videos) to a folder
 
-4. **HTML Viewer:**
+3. **HTML Viewer:**
     - simple, offline HTML view of the extracted chats
     - The HTML page will mimic the Signal app's conversation display, including embedded media such as images
